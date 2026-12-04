@@ -70,6 +70,10 @@ export const getCollectiveAvatarUrl = (
   image: string,
   args: ImageUrlOpts = {},
 ): string => {
+  if (!image && process.env.DEFAULT_AVATAR_URL) {
+    return process.env.DEFAULT_AVATAR_URL;
+  }
+
   const sections = [config.host.images, collectiveSlug];
 
   // Allow direct link to localhost images in development

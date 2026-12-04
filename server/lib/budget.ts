@@ -272,6 +272,9 @@ export async function getBalanceAmount(
   }
 
   // There is no guarantee on the currency of the result, so we have to convert to whatever we need
+  if (result.value === 0) {
+    return { value: 0, currency };
+  }
   const fxRate = await getFxRate(result.currency, currency);
   return {
     value: roundCentsAmount(result.value * fxRate, currency),
@@ -402,6 +405,9 @@ export async function getTotalAmountReceivedAmount(
   }
 
   // There is no guaranteee on the currency of the result, so we have to convert to whatever we need
+  if (result.value === 0) {
+    return { value: 0, currency };
+  }
   const fxRate = await getFxRate(result.currency, currency);
   return {
     value: roundCentsAmount(result.value * fxRate, currency),
@@ -450,6 +456,9 @@ export async function getTotalAmountSpentAmount(
   }
 
   // There is no guaranteee on the currency of the result, so we have to convert to whatever we need
+  if (result.value === 0) {
+    return { value: 0, currency };
+  }
   const fxRate = await getFxRate(result.currency, currency);
   return {
     value: roundCentsAmount(result.value * fxRate, currency),
@@ -1211,6 +1220,9 @@ export async function getYearlyBudgetAmount(
   }
 
   // There is no guaranteee on the currency of the result, so we have to convert to whatever we need
+  if (result.value === 0) {
+    return { value: 0, currency };
+  }
   const fxRate = await getFxRate(result.currency, currency);
   return {
     value: roundCentsAmount(result.value * fxRate, currency),
