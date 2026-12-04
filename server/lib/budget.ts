@@ -41,6 +41,10 @@ type GroupedAmount = {
   date?: Date;
 } & Record<string, unknown>;
 
+function getTimeSeriesFxRate(nodes: readonly { amount: number }[], from: SupportedCurrency, to: SupportedCurrency) {
+  return nodes.some(node => node.amount !== 0) ? getFxRate(from, to) : Promise.resolve(1);
+}
+
 type CollectiveTotal = CollectiveAmount & {
   groupBy?: Record<string, Record<string, GroupedAmount>>;
   [key: string]: unknown;
@@ -646,14 +650,12 @@ export async function getTotalAmountReceivedTimeSeries(
     result = results[collective.id];
   }
 
-  const fxRate = await getFxRate(result.currency, currency);
-
-  const nodes = result.groupBy?.date
-    ? Object.values(result.groupBy.date).map(node => ({
-        date: node.date,
-        amount: { value: roundCentsAmount(node.amount * fxRate, currency), currency },
-      }))
-    : [];
+  const amounts = Object.values(result.groupBy?.date ?? {});
+  const fxRate = await getTimeSeriesFxRate(amounts, result.currency, currency);
+  const nodes = amounts.map(node => ({
+    date: node.date,
+    amount: { value: roundCentsAmount(node.amount * fxRate, currency), currency },
+  }));
 
   return {
     dateFrom: startDate,
@@ -708,20 +710,18 @@ export async function getTotalAmountSpentTimeSeries(
     result = results[collective.id];
   }
 
-  const fxRate = await getFxRate(result.currency, currency);
-
-  const nodes = result.groupBy?.date
-    ? Object.values(result.groupBy.date).map(node => {
-        let value = roundCentsAmount(node.amount * fxRate, currency);
-        if (absoluteAmounts) {
-          value = Math.abs(value);
-        }
-        return {
-          date: node.date,
-          amount: { value, currency },
-        };
-      })
-    : [];
+  const amounts = Object.values(result.groupBy?.date ?? {});
+  const fxRate = await getTimeSeriesFxRate(amounts, result.currency, currency);
+  const nodes = amounts.map(node => {
+    let value = roundCentsAmount(node.amount * fxRate, currency);
+    if (absoluteAmounts) {
+      value = Math.abs(value);
+    }
+    return {
+      date: node.date,
+      amount: { value, currency },
+    };
+  });
 
   return {
     dateFrom: startDate,
@@ -766,7 +766,7 @@ export async function getBalanceTimeSeries(
     initialData: { amount: 0 },
   });
 
-  const fxRate = await getFxRate(result.currency, currency);
+  const fxRate = await getTimeSeriesFxRate(nodes, result.currency, currency);
 
   let runningBalance = startingBalance?.value ?? 0;
 

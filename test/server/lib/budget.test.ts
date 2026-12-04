@@ -41,6 +41,21 @@ import { makeRequest, resetTestDB } from '../../utils';
 describe('server/lib/budget', () => {
   before(resetTestDB);
 
+  it('does not request FX for empty BRL time series', async () => {
+    const collective = await fakeCollective({ currency: 'BRL' });
+    const options = { endDate: new Date('2025-08-01'), timeUnit: 'MONTH' as const };
+    const sandbox = createSandbox();
+    const getFxRate = sandbox.stub(libcurrency, 'getFxRate').rejects(new Error('Missing exchange rate'));
+    try {
+      expect((await getBalanceTimeSeries(collective, options)).nodes).to.deep.equal([]);
+      expect((await getTotalAmountReceivedTimeSeries(collective, options)).nodes).to.deep.equal([]);
+      expect((await getTotalAmountSpentTimeSeries(collective, options)).nodes).to.deep.equal([]);
+      expect(getFxRate.called).to.equal(false);
+    } finally {
+      sandbox.restore();
+    }
+  });
+
   describe('lockCollectiveBalance', () => {
     const getLockTimeout = async transaction => {
       const [{ lockTimeout }] = await sequelize.query<{ lockTimeout: string }>(
