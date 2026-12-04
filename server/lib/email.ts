@@ -46,6 +46,18 @@ type SendMessageData = {
 } & Record<string, unknown>;
 
 export const getMailer = () => {
+  const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD } = process.env;
+  if (SMTP_HOST) {
+    if (!SMTP_USER || !SMTP_PASSWORD) {
+      throw new Error('SMTP_USER and SMTP_PASSWORD are required with SMTP_HOST');
+    }
+    return nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: 465,
+      secure: true,
+      auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
+    });
+  }
   if (config.mailpit.client && config.env !== 'production') {
     return nodemailer.createTransport({
       host: config.mailpit.host,
@@ -208,7 +220,7 @@ const sendMessage = (
   const mailer = getMailer();
   if (mailer) {
     return new Promise((resolve, reject) => {
-      const from = options.from || config.email.from;
+      const from = process.env.SMTP_HOST ? process.env.SMTP_USER : options.from || config.email.from;
       const replyTo = options.replyTo;
       const cc = options.cc;
       const bcc = options.bcc;
